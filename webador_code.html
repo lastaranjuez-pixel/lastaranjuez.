@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LASTARANJUEZ | Entrenamiento de Core Profesional</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              brand: {
+                orange: '#EA580C',
+                blue: '#0F172A',
+                yellow: '#FFBC42',
+                dark: '#020617',
+                light: '#F8FAFC',
+              }
+            },
+            fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+          }
+        }
+      }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+      body { font-family: 'Inter', sans-serif; }
+      .hero-gradient { background: linear-gradient(135deg, #0F172A 0%, #020617 100%); }
+      /* Animaciones suaves */
+      @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .animate-fade-in-up { animation: fadeInUp 0.6s ease-out forwards; }
+    </style>
+    
+    <!-- React & Babel -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Import Map para librerías externas -->
+    <script type="importmap">
+      {
+        "imports": {
+          "@google/genai": "https://esm.sh/@google/genai@1.30.0",
+          "lucide-react": "https://esm.sh/lucide-react@0.292.0"
+        }
+      }
+    </script>
+  </head>
+  <body class="bg-brand-light text-brand-dark antialiased">
+    <!-- Contenedor Raíz de React -->
+    <div id="root"></div>
+
+    <!-- Lógica de la Aplicación -->
+    <script type="text/babel" data-type="module" data-presets="react,typescript">
+      import React, { useState, useEffect, useRef } from 'react';
+      import ReactDOM from 'react-dom/client';
+      import { 
+        Menu, X, Instagram, Mail, 
+        Dumbbell, Brain, Activity, Loader2, ArrowRight, 
+        BookOpen, Music, Youtube, Utensils, 
+        Zap, Heart, Crosshair, ArrowUp, Send, CheckCircle,
+        ShieldCheck, Trophy, ExternalLink, Globe
+      } from 'lucide-react';
+      import { GoogleGenAI, Type } from "@google/genai";
+
+      // ============================================================================
+      //  ZONA DE CONFIGURACIÓN - IMPORTANTE
+      // ============================================================================
+      
+      // 1. Ve a https://aistudio.google.com/app/apikey
+      // 2. Crea una clave y pégala abajo dentro de las comillas, borrando el texto actual.
+      
+      const API_KEY = "TU_CLAVE_API_AQUI"; 
+      
+      // ============================================================================
+
+      // --- SERVICIO DE IA ---
+      const ai = new GoogleGenAI({ apiKey: API_KEY });
+
+      const generateCoreWorkout = async (level) => {
+        try {
+          // Verificación de seguridad simple
+          if (!API_KEY || API_KEY.includes("TU_CLAVE")) {
+             throw new Error("⚠️ Falta la API KEY. Por favor edita el código y añade tu clave de Google AI.");
+          }
+
+          const prompt = `Actúa como Luis Sanchez Trucido, experto entrenador de core. Crea una rutina de entrenamiento de core dinámica para un nivel ${level}. 
+          La rutina debe tener 4 ejercicios. Sé motivador y profesional.`;
+          
+          const response = await ai.models.generateContent({
+            model: 'gemini-2.5-flash',
+            contents: prompt,
+            config: {
+              responseMimeType: "application/json",
+              responseSchema: {
+                type: Type.OBJECT,
+                properties: {
+                  title: { type: Type.STRING },
+                  description: { type: Type.STRING },
+                  exercises: {
+                    type: Type.ARRAY,
+                    items: {
+                      type: Type.OBJECT,
+                      properties: {
+                        name: { type: Type.STRING },
+                        description: { type: Type.STRING },
+                        reps: { type: Type.STRING },
+                        benefits: { type: Type.STRING },
+                        difficulty: { type: Type.STRING }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          });
+          const text = response.text;
+          return text ? JSON.parse(text) : null;
+        } catch (error) {
+          console.error("Error:", error);
+          throw error;
+        }
+      };
+
+      // --- COMPONENTES UI ---
+      const SectionTitle = ({ title, subtitle, align = 'center' }) => (
+        <div className={`mb-16 ${align === 'center' ? 'text-center' : 'text-left'}`}>
+          <h2 className="text-3xl md:text-5xl font-extrabold text-brand-blue mb-6 uppercase tracking-tight">
+            {title}
+          </h2>
+          {subtitle && (
+            <p className="text-lg md:text-xl text-gray-500 max-w-2xl mx-auto font-light leading-relaxed">
+              {subtitle}
+            </p>
+          )}
+          <div className={`h-1.5 w-20 bg-brand-orange mt-6 ${align === 'center' ? 'mx-auto' : ''} rounded-full opacity-80`}></div>
+        </div>
+      );
+
+      const Button = ({ onClick, children, variant = 'primary', disabled }) => {
+        const baseStyles = "px-8 py-4 rounded-full font-bold transition-all duration-300 flex items-center justify-center gap-2 transform hover:-translate-y-1 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none";
+        const variants = {
+          primary: "bg-brand-orange text-white hover:bg-orange-700 shadow-xl shadow-orange-900/20",
+          secondary: "bg-brand-blue text-white hover:bg-slate-800 shadow-xl shadow-slate-900/20",
+          outline: "border-2 border-brand-orange text-brand-orange hover:bg-orange-50"
+        };
+        return <button onClick={onClick} disabled={disabled} className={`${baseStyles} ${variants[variant]}`}>{children}</button>;
+      };
+
+      // --- APLICACIÓN PRINCIPAL ---
+      const App = () => {
+        const [isMenuOpen, setIsMenuOpen] = useState(false);
+        const [showScrollTop, setShowScrollTop] = useState(false);
+        const [loading, setLoading] = useState(false);
+        const [workout, setWorkout] = useState(null);
+        const [difficulty, setDifficulty] = useState('Principiante');
+        const [error, setError] = useState(null);
+        const [contactForm, setContactForm] = useState({ name: '', email: '', message: '' });
+        const [contactStatus, setContactStatus] = useState('idle');
+
+        // Referencias para Scroll
+        const servicesRef = useRef(null);
+        const generatorRef = useRef(null);
+        const nutritionRef = useRef(null);
+        const mediaRef = useRef(null);
+        const contactRef = useRef(null);
+
+        useEffect(() => {
+          const handleScroll = () => {
+            if (window.scrollY > 400) setShowScrollTop(true);
+            else setShowScrollTop(false);
+          };
+          window.addEventListener('scroll', handleScroll);
+          return () => window.removeEventListener('scroll', handleScroll);
+        }, []);
+
+        const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+        const scrollToSection = (ref) => {
+          setIsMenuOpen(false);
+          ref.current?.scrollIntoView({ behavior: 'smooth' });
+        };
+
+        const handleGenerate = async () => {
+          setLoading(true);
+          setError(null);
+          setWorkout(null);
+          try {
+            const plan = await generateCoreWorkout(difficulty);
+            setWorkout(plan);
+          } catch (e) {
+            setError(e.message || "Hubo un error. Verifica tu conexión o la API Key.");
+          } finally {
+            setLoading(false);
+          }
+        };
+
+        const openExternalLink = (url) => window.open(url, '_blank', 'noopener,noreferrer');
+        
+        const handleContactSubmit = (e) => {
+          e.preventDefault();
+          const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+          if (!emailRegex.test(contactForm.email)) {
+             alert("Por favor introduce un email válido.");
+             return;
+          }
+          setContactStatus('success');
+          setTimeout(() => {
+            setContactStatus('idle');
+            setContactForm({ name: '', email: '', message: '' });
+          }, 3000);
+        };
+        
+        const requestDiet = () => {
+          window.location.href = `mailto:lastaranjuez@gmail.com?subject=Solicitud de Dieta Personalizada`;
+        };
+
+        return (
+          <div className="min-h-screen bg-brand-light text-slate-800 font-sans selection:bg-brand-orange selection:text-white">
+            
+            {/* Barra de Navegación */}
+            <nav className="fixed w-full z-50 bg-brand-blue/95 backdrop-blur-md border-b border-white/10 text-white shadow-lg">
+              <div className="max-w-7xl mx-auto px-6 h-20 flex justify-between items-center">
+                <div className="text-2xl font-black tracking-tighter flex items-center gap-2 cursor-pointer" onClick={scrollToTop}>
+                  <span className="text-brand-orange">LAST</span>ARANJUEZ
+                </div>
+                
+                <div className="hidden md:flex items-center gap-8 font-medium text-sm tracking-wide">
+                  <button onClick={() => scrollToSection(servicesRef)} className="hover:text-brand-orange transition-colors">SERVICIOS</button>
+                  <button onClick={() => scrollToSection(generatorRef)} className="hover:text-brand-orange transition-colors">RUTINAS IA</button>
+                  <button onClick={() => scrollToSection(nutritionRef)} className="hover:text-brand-orange transition-colors">NUTRICIÓN</button>
+                  <button onClick={() => scrollToSection(mediaRef)} className="hover:text-brand-orange transition-colors">LIBROS & MÚSICA</button>
+                  <button onClick={() => scrollToSection(contactRef)} className="hover:text-brand-orange transition-colors">CONTACTO</button>
+                  
+                  {/* Botón Web Oficial */}
+                  <a 
+                    href="https://www.lastaranjuez.com" 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="bg-brand-orange px-5 py-2 rounded-full hover:bg-orange-600 transition-colors shadow-lg shadow-orange-900/20 flex items-center gap-2"
+                  >
+                    <Globe size={16} /> Web Oficial
+                  </a>
+                </div>
+
+                <button className="md:hidden text-white" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+                  {isMenuOpen ? <X /> : <Menu />}
+                </button>
+              </div>
+
+              {/* Menú Móvil */}
+              {isMenuOpen && (
+                <div className="md:hidden bg-brand-blue border-t border-white/10 px-6 py-8 flex flex-col gap-6 text-center shadow-2xl">
+                  <button onClick={() => scrollToSection(servicesRef)} className="text-lg font-medium">Servicios</button>
+                  <button onClick={() => scrollToSection(generatorRef)} className="text-lg font-medium">Rutinas IA</button>
+                  <button onClick={() => scrollToSection(nutritionRef)} className="text-lg font-medium">Nutrición</button>
+                  <button onClick={() => scrollToSection(mediaRef)} className="text-lg font-medium">Multimedia</button>
+                  <button onClick={() => scrollToSection(contactRef)} className="text-lg font-medium">Contacto</button>
+                  <a 
+                    href="https://www.lastaranjuez.com" 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="text-lg font-bold text-brand-orange flex items-center justify-center gap-2"
+                  >
+                    <Globe size={18} /> Ir a Web Oficial
+                  </a>
+                </div>
+              )}
+            </nav>
+
+            {/* Hero Section (Portada) */}
+            <header className="relative pt-32 pb-20 md:pt-48 md:pb-32 px-6 overflow-hidden bg-brand-blue">
+               <div className="absolute inset-0 z-0 opacity-20">
+                 {/* Imagen de fondo de gimnasio */}
+                 <img src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80" className="w-full h-full object-cover grayscale" alt="Fondo Gym" />
+               </div>
+               <div className="absolute inset-0 hero-gradient opacity-90 z-10"></div>
+               
+               <div className="relative z-20 max-w-5xl mx-auto text-center animate-fade-in-up">
+                 <div className="inline-block bg-brand-orange/20 border border-brand-orange/30 rounded-full px-4 py-1 text-brand-orange text-sm font-bold mb-6 tracking-wider uppercase">
+                    Federación Española de Fitness
+                 </div>
+                 <h1 className="text-5xl md:text-7xl font-black text-white mb-8 tracking-tight leading-tight">
+                    ENTRENAMIENTO <br/>
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-orange to-yellow-500">CORE PROFESIONAL</span>
+                 </h1>
+                 <p className="text-xl md:text-2xl text-slate-300 max-w-2xl mx-auto mb-12 font-light leading-relaxed">
+                    Metodología científica aplicada al fitness. Dirigido por <span className="text-white font-semibold">Luis Sanchez Trucido</span>.
+                 </p>
+                 <div className="flex flex-col md:flex-row gap-4 justify-center">
+                    <Button onClick={() => scrollToSection(generatorRef)}><Brain size={20} /> Generar Rutina IA</Button>
+                    <Button variant="outline" onClick={() => scrollToSection(servicesRef)}>Explorar Servicios <ArrowRight size={20} /></Button>
+                 </div>
+               </div>
+            </header>
+
+            <main className="relative z-20 -mt-10 rounded-t-[3rem] bg-brand-light">
+               
+               {/* Sección Director */}
+               <section className="py-20 px-6 max-w-6xl mx-auto">
+                <div className="bg-white rounded-3xl shadow-2xl shadow-slate-200/50 overflow-hidden flex flex-col md:flex-row border border-slate-100">
+                   <div className="md:w-2/5 relative h-96 md:h-auto">
+                    {/* Imagen deportiva */}
+                    <img src="https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" className="w-full h-full object-cover" alt="Entrenador" />
+                   </div>
+                   <div className="md:w-3/5 p-8 md:p-12 flex flex-col justify-center">
+                     <div className="flex items-center gap-3 mb-6">
+                        <ShieldCheck className="text-brand-orange" size={32} />
+                        <span className="text-slate-400 font-bold tracking-widest text-sm uppercase">Director Técnico</span>
+                     </div>
+                     <h2 className="text-3xl md:text-4xl font-bold text-brand-blue mb-6">Luis Sanchez Trucido</h2>
+                     <p className="text-slate-500 leading-relaxed mb-8 text-lg">
+                        Certificado por la <strong className="text-slate-800">Federación Española de Fitness</strong>. 
+                        Especialista en biomecánica del core, prevención de lesiones y alto rendimiento. 
+                        Fundador de la metodología LASTARANJUEZ.
+                     </p>
+                     <div className="grid grid-cols-2 gap-6">
+                        <div className="flex items-center gap-3 text-slate-700 font-medium"><CheckCircle className="text-brand-orange" size={20} /> Alto Rendimiento</div>
+                        <div className="flex items-center gap-3 text-slate-700 font-medium"><CheckCircle className="text-brand-orange" size={20} /> Especialista Core</div>
+                        <div className="flex items-center gap-3 text-slate-700 font-medium"><CheckCircle className="text-brand-orange" size={20} /> Nutrición</div>
+                        <div className="flex items-center gap-3 text-slate-700 font-medium"><CheckCircle className="text-brand-orange" size={20} /> +20 Años Exp.</div>
+                     </div>
+                   </div>
+                </div>
+               </section>
+
+               {/* Grid de Servicios */}
+               <section ref={servicesRef} className="py-20 px-6 bg-white">
+                  <div className="max-w-7xl mx-auto">
+                    <SectionTitle title="Oferta de Servicios" subtitle="Soluciones integrales para tu salud y rendimiento." />
+                    
+                    {/* Servicios Generales */}
+                    <div className="grid md:grid-cols-2 gap-8 mb-20">
+                      <div className="bg-slate-50 p-10 rounded-3xl border border-slate-100 flex flex-col items-center text-center hover:shadow-lg transition-all">
+                        <div className="bg-white p-4 rounded-2xl text-brand-orange mb-4 shadow-sm"><Activity size={32} /></div>
+                        <h3 className="text-2xl font-bold text-brand-blue mb-4">Entrenamiento Personal</h3>
+                        <p className="text-slate-500">Planificación individualizada basada en tus objetivos.</p>
+                      </div>
+                      <div className="bg-slate-50 p-10 rounded-3xl border border-slate-100 flex flex-col items-center text-center hover:shadow-lg transition-all">
+                         <div className="bg-white p-4 rounded-2xl text-brand-orange mb-4 shadow-sm"><Utensils size={32} /></div>
+                         <h3 className="text-2xl font-bold text-brand-blue mb-4">Asesoría Nutricional</h3>
+                         <p className="text-slate-500">Estrategias nutricionales adaptadas a tu deporte.</p>
+                      </div>
+                    </div>
+
+                    {/* Metodologías Específicas */}
+                    <div className="grid lg:grid-cols-3 gap-6">
+                      
+                      {/* Lastdance */}
+                      <div className="bg-brand-blue text-white p-8 rounded-3xl relative overflow-hidden group hover:-translate-y-2 transition-transform duration-300">
+                        <div className="absolute top-0 right-0 p-4 opacity-10"><Music size={120} /></div>
+                        <div className="relative z-10">
+                          <h3 className="text-2xl font-bold mb-4 flex items-center gap-2"><Zap className="text-brand-orange" /> Lastdance</h3>
+                          <p className="text-slate-300 text-sm mb-4">Entrenamiento cardiovascular con música.</p>
+                          <ul className="text-sm space-y-2 text-slate-300">
+                             <li className="flex gap-2"><Heart size={14} className="text-brand-orange" /> Cardio & Resistencia</li>
+                             <li className="flex gap-2"><Activity size={14} className="text-brand-orange" /> Core Dinámico</li>
+                          </ul>
+                        </div>
+                      </div>
+                      
+                      {/* Lastfitness */}
+                      <div className="bg-slate-900 text-white p-8 rounded-3xl relative overflow-hidden group hover:-translate-y-2 transition-transform duration-300 border border-slate-700">
+                        <div className="absolute top-0 right-0 p-4 opacity-10"><Dumbbell size={120} /></div>
+                        <div className="relative z-10">
+                           <h3 className="text-2xl font-bold mb-4 flex items-center gap-2"><Activity className="text-brand-orange" /> Lastfitness</h3>
+                           <p className="text-slate-300 text-sm mb-4">Fuerza y biomecánica pura.</p>
+                           <ul className="text-sm space-y-2 text-slate-300">
+                             <li className="flex gap-2"><ShieldCheck size={14} className="text-brand-orange" /> Estabilidad Central</li>
+                             <li className="flex gap-2"><Dumbbell size={14} className="text-brand-orange" /> Multiarticulares</li>
+                          </ul>
+                        </div>
+                      </div>
+                      
+                      {/* Lastbox */}
+                      <div className="bg-brand-orange text-white p-8 rounded-3xl relative overflow-hidden group hover:-translate-y-2 transition-transform duration-300">
+                        <div className="absolute top-0 right-0 p-4 opacity-10"><Crosshair size={120} /></div>
+                        <div className="relative z-10">
+                          <h3 className="text-2xl font-bold mb-4 flex items-center gap-2"><Crosshair className="text-white" /> Lastbox</h3>
+                          <p className="text-white/90 text-sm mb-4">Boxeo funcional y potencia.</p>
+                          <ul className="text-sm space-y-2 text-white/90">
+                             <li className="flex gap-2"><Zap size={14} className="text-white" /> Potencia Rotacional</li>
+                             <li className="flex gap-2"><Activity size={14} className="text-white" /> HIIT</li>
+                          </ul>
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
+               </section>
+
+               {/* Sección Generador IA */}
+               <section ref={generatorRef} className="py-20 px-6 bg-slate-50">
+                  <SectionTitle title="Generador IA de Core" subtitle="Rutinas inteligentes adaptadas a tu nivel en segundos." />
+                  
+                  <div className="flex flex-col items-center justify-center gap-8 max-w-xl mx-auto">
+                    <div className="flex justify-center gap-4 flex-wrap">
+                       {['Principiante', 'Intermedio', 'Avanzado'].map(lvl => (
+                         <button 
+                            key={lvl} 
+                            onClick={() => setDifficulty(lvl)} 
+                            className={`px-4 py-2 rounded-lg font-bold border-2 transition-all ${difficulty === lvl ? 'bg-brand-orange text-white border-brand-orange shadow-lg scale-105' : 'bg-white text-slate-500 border-slate-200 hover:border-brand-orange'}`}
+                         >
+                            {lvl}
+                         </button>
+                       ))}
+                    </div>
+                    
+                    <Button onClick={handleGenerate} disabled={loading}>
+                       {loading ? <><Loader2 className="animate-spin" size={20} /> Diseñando...</> : <><Brain size={20} /> Generar Rutina</>}
+                    </Button>
+                    
+                    {error && <p className="text-red-500 bg-red-50 px-4 py-2 rounded-lg border border-red-100 font-bold">{error}</p>}
+                  </div>
+
+                  {workout && (
+                    <div className="mt-16 max-w-4xl mx-auto bg-white border border-slate-100 rounded-[2rem] p-8 md:p-12 shadow-2xl animate-fade-in-up">
+                      <div className="text-center mb-8">
+                         <h3 className="text-3xl font-black text-brand-blue mb-2">{workout.title}</h3>
+                         <p className="text-slate-500">{workout.description}</p>
+                      </div>
+                      <div className="grid md:grid-cols-2 gap-6">
+                        {workout.exercises.map((ex, idx) => (
+                           <div key={idx} className="bg-slate-50 p-6 rounded-2xl hover:bg-white hover:shadow-lg transition-all border border-slate-100">
+                              <div className="flex justify-between items-start mb-2">
+                                <h4 className="font-bold text-brand-blue text-lg">{ex.name}</h4>
+                                <span className="text-xs bg-slate-200 px-2 py-1 rounded text-slate-600 font-bold">{ex.difficulty}</span>
+                              </div>
+                              <p className="text-sm text-slate-500 mb-3">{ex.description}</p>
+                              <div className="text-xs text-brand-orange font-bold flex gap-2 items-center border-t border-slate-200 pt-3">
+                                <Activity size={14} /> {ex.reps}
+                              </div>
+                           </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+               </section>
+
+               {/* Sección Nutrición */}
+               <section ref={nutritionRef} className="py-20 px-6 bg-white">
+                 <div className="max-w-6xl mx-auto">
+                   <SectionTitle title="Nutrición Deportiva" subtitle="El combustible que necesitas." />
+                   
+                   <div className="grid md:grid-cols-4 gap-4 mb-12">
+                      {[
+                        {icon:<CheckCircle/>, t:"Hidratación"}, {icon:<Activity/>, t:"Timing"}, 
+                        {icon:<Zap/>, t:"Carbohidratos"}, {icon:<Heart/>, t:"Comida Real"}
+                      ].map((i, k) => (
+                        <div key={k} className="bg-slate-50 p-6 rounded-2xl text-center">
+                           <div className="text-brand-orange flex justify-center mb-2">{i.icon}</div>
+                           <h4 className="font-bold text-brand-blue">{i.t}</h4>
+                        </div>
+                      ))}
+                   </div>
+
+                   <div className="bg-brand-blue rounded-3xl p-12 text-center relative overflow-hidden shadow-2xl">
+                     <div className="relative z-10">
+                        <h3 className="text-3xl font-bold text-white mb-4">¿Necesitas un plan nutricional?</h3>
+                        <p className="text-slate-300 mb-8">Diseñamos dietas personalizadas adaptadas a tus objetivos.</p>
+                        <Button onClick={requestDiet} variant="primary"><Mail size={20}/> Solicitar Dieta</Button>
+                     </div>
+                   </div>
+                 </div>
+               </section>
+
+               {/* Sección Multimedia */}
+               <section ref={mediaRef} className="py-20 px-6 bg-slate-50">
+                 <SectionTitle title="Publicaciones y Multimedia" subtitle="Contenido educativo y artístico." />
+                 <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+                    
+                    {/* Libros */}
+                    <div className="bg-white p-8 rounded-3xl text-center shadow-lg border border-slate-100">
+                       <div className="bg-orange-50 text-brand-orange w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-6"><BookOpen size={32}/></div>
+                       <h3 className="font-bold text-xl mb-4 text-brand-blue">Libros</h3>
+                       <p className="text-sm text-slate-500 mb-6">"Ejercicio físico y la importancia del core" y más.</p>
+                       <Button variant="outline" onClick={() => openExternalLink('https://www.amazon.com/s?k=Luis+Sanchez+Trucido')}>Ver en Amazon <ExternalLink size={16}/></Button>
+                    </div>
+                    
+                    {/* Música */}
+                    <div className="bg-white p-8 rounded-3xl text-center shadow-lg border border-slate-100">
+                       <div className="bg-blue-50 text-brand-blue w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-6"><Music size={32}/></div>
+                       <h3 className="font-bold text-xl mb-4 text-brand-blue">Discos y Música</h3>
+                       <p className="text-sm text-slate-500 mb-6">Producciones musicales originales.</p>
+                       <Button variant="outline" onClick={() => openExternalLink('https://www.youtube.com/results?search_query=Luis+Sanchez+Trucido')}>Ver en YouTube <ExternalLink size={16}/></Button>
+                    </div>
+                    
+                    {/* Canal Oficial */}
+                    <div className="bg-white p-8 rounded-3xl text-center shadow-lg border border-slate-100">
+                       <div className="bg-red-50 text-red-600 w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-6"><Youtube size={32}/></div>
+                       <h3 className="font-bold text-xl mb-4 text-brand-blue">Canal Oficial</h3>
+                       <p className="text-sm text-slate-500 mb-6">Suscríbete a LASTARANJUEZ.</p>
+                       <button onClick={() => openExternalLink('https://youtube.com/@lastaranjuez?si=0hX3vFXXsCMBgDJt')} className="w-full py-3 bg-red-600 hover:bg-red-700 text-white rounded-full font-bold flex items-center justify-center gap-2 transition-colors shadow-lg shadow-red-500/20">
+                          Ver Canal <Youtube size={20}/>
+                       </button>
+                    </div>
+
+                 </div>
+               </section>
+
+               {/* Sección Contacto */}
+               <section ref={contactRef} className="py-20 px-6 bg-white">
+                 <SectionTitle title="Contacto" />
+                 <div className="max-w-2xl mx-auto bg-slate-50 p-8 md:p-12 rounded-[2.5rem] border border-slate-100 shadow-xl">
+                    <form onSubmit={handleContactSubmit} className="space-y-4">
+                      <div className="grid md:grid-cols-2 gap-4">
+                         <input type="text" placeholder="Nombre" className="w-full p-4 rounded-xl border border-slate-200 outline-none focus:border-brand-orange" required value={contactForm.name} onChange={e => setContactForm({...contactForm, name: e.target.value})} />
+                         <input type="email" placeholder="Email" className="w-full p-4 rounded-xl border border-slate-200 outline-none focus:border-brand-orange" required value={contactForm.email} onChange={e => setContactForm({...contactForm, email: e.target.value})} />
+                      </div>
+                      <textarea placeholder="Mensaje" rows={4} className="w-full p-4 rounded-xl border border-slate-200 outline-none focus:border-brand-orange resize-none" required value={contactForm.message} onChange={e => setContactForm({...contactForm, message: e.target.value})} />
+                      
+                      {contactStatus === 'success' && (
+                        <div className="bg-green-100 text-green-700 p-4 rounded-xl flex items-center gap-2 font-bold"><CheckCircle size={20}/> Mensaje Enviado Correctamente</div>
+                      )}
+                      
+                      <div className="pt-2">
+                        <Button disabled={contactStatus === 'success'}>Enviar Mensaje <Send size={18}/></Button>
+                      </div>
+                    </form>
+                 </div>
+               </section>
+
+            </main>
+
+            {/* Footer */}
+            <footer className="bg-brand-blue text-white py-16 text-center px-6">
+              <div className="max-w-4xl mx-auto">
+                <h2 className="text-3xl font-black mb-6 tracking-tighter"><span className="text-brand-orange">LAST</span>ARANJUEZ</h2>
+                <div className="flex justify-center gap-6 mb-8">
+                   <a href="https://instagram.com/lastarajuez" target="_blank" className="hover:text-brand-orange transition-colors"><Instagram /></a>
+                   <a href="mailto:lastaranjuez@gmail.com" className="hover:text-brand-orange transition-colors"><Mail /></a>
+                </div>
+                <p className="text-slate-500 text-sm">© 2024 Todos los derechos reservados.</p>
+                <p className="text-slate-600 text-xs mt-2">lastaranjuez@gmail.com | @lastarajuez</p>
+              </div>
+            </footer>
+
+            {/* Botón Flotante Subir */}
+            <button 
+              onClick={scrollToTop} 
+              className={`fixed bottom-8 right-8 bg-brand-orange text-white p-4 rounded-full shadow-2xl transition-all duration-500 z-50 hover:bg-orange-600 hover:-translate-y-1 ${showScrollTop ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10 pointer-events-none'}`}
+            >
+              <ArrowUp size={24} />
+            </button>
+          </div>
+        );
+      };
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
