@@ -109,16 +109,6 @@ const App: React.FC = () => {
             <button onClick={() => scrollToSection(nutritionRef)} className="hover:text-brand-orange transition-colors">NUTRICIÓN</button>
             <button onClick={() => scrollToSection(mediaRef)} className="hover:text-brand-orange transition-colors">LIBROS & MÚSICA</button>
             <button onClick={() => scrollToSection(contactRef)} className="hover:text-brand-orange transition-colors">CONTACTO</button>
-            
-            {/* External Webador Link */}
-            <a 
-              href="https://www.lastaranjuez.com" // CAMBIA ESTO POR TU URL DE WEBADOR
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="bg-brand-orange px-5 py-2 rounded-full hover:bg-orange-600 transition-colors shadow-lg shadow-orange-900/20 flex items-center gap-2"
-            >
-              <Globe size={16} /> Web Oficial
-            </a>
           </div>
 
           <button className="md:hidden text-white" onClick={() => setIsMenuOpen(!isMenuOpen)}>
@@ -134,14 +124,6 @@ const App: React.FC = () => {
             <button onClick={() => scrollToSection(nutritionRef)} className="text-lg font-medium">Nutrición</button>
             <button onClick={() => scrollToSection(mediaRef)} className="text-lg font-medium">Multimedia</button>
             <button onClick={() => scrollToSection(contactRef)} className="text-lg font-medium">Contacto</button>
-            <a 
-              href="https://www.lastaranjuez.com" 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="text-lg font-bold text-brand-orange flex items-center justify-center gap-2"
-            >
-              <Globe size={18} /> Ir a Web Oficial
-            </a>
           </div>
         )}
       </nav>
